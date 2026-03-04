@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#302b63"/>
+      <stop offset="100%" style="stop-color:#24243e"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="23" fill="url(#bg)"/>
+  <text x="96" y="73" text-anchor="middle" font-size="42" fill="white" font-family="Segoe UI,Arial,sans-serif" font-weight="bold">КНБ</text>
+  <text x="96" y="122" text-anchor="middle" font-size="44">✊✌️✋</text>
+  <text x="96" y="160" text-anchor="middle" font-size="21" fill="rgba(255,255,255,0.7)" font-family="Segoe UI,Arial,sans-serif">на троих</text>
+</svg>

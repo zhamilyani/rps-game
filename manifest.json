@@ -1,0 +1,25 @@
+{
+  "name": "Камень Ножницы Бумага — на троих",
+  "short_name": "КНБ на троих",
+  "description": "Игра Камень-Ножницы-Бумага для трёх игроков на одном устройстве",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0c29",
+  "theme_color": "#302b63",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Камень Ножницы Бумага — на троих</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#302b63">
+    <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon-192.svg">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+        }
+
+        .container {
+            max-width: 520px;
+            width: 100%;
+            padding: 20px;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.3s ease; }
+
+        h1 {
+            text-align: center;
+            font-size: 2.2em;
+            margin-bottom: 0.3em;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 1.4em;
+            margin-bottom: 1em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 2em;
+        }
+
+        .form-group { margin-bottom: 1em; }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.3em;
+            color: #aaa;
+            font-size: 0.9em;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #444;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus { border-color: #ffd200; }
+        .form-group input[type="number"] { max-width: 140px; }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .btn:active { transform: scale(0.97); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            color: #1a1a2e;
+        }
+
+        .btn-primary:hover { box-shadow: 0 4px 20px rgba(255,210,0,0.4); }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .choices {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin: 2em 0;
+        }
+
+        .choice-btn {
+            width: 120px;
+            height: 120px;
+            border-radius: 20px;
+            border: 3px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.05);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            color: #fff;
+        }
+
+        .choice-btn:hover {
+            border-color: #ffd200;
+            background: rgba(255,210,0,0.1);
+            transform: translateY(-4px);
+        }
+
+        .choice-btn.selected {
+            border-color: #ffd200;
+            background: rgba(255,210,0,0.2);
+            box-shadow: 0 0 20px rgba(255,210,0,0.3);
+            transform: translateY(-4px);
+        }
+
+        .choice-btn .emoji { font-size: 2.5em; }
+        .choice-btn .label { font-size: 0.85em; font-weight: 600; }
+
+        .player-turn {
+            text-align: center;
+            padding: 16px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.05);
+            margin-bottom: 1em;
+        }
+
+        .player-turn .name {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #ffd200;
+        }
+
+        .results-grid {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin: 1.5em 0;
+        }
+
+        .result-card {
+            flex: 1;
+            max-width: 150px;
+            padding: 16px 8px;
+            border-radius: 16px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,255,255,0.1);
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .result-card.winner {
+            border-color: #4ade80;
+            background: rgba(74,222,128,0.1);
+            box-shadow: 0 0 15px rgba(74,222,128,0.2);
+        }
+
+        .result-card.loser { opacity: 0.5; }
+
+        .result-card .name {
+            font-size: 0.85em;
+            color: #aaa;
+            margin-bottom: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .result-card .emoji { font-size: 2.2em; display: block; margin-bottom: 4px; }
+        .result-card .choice-name { font-size: 0.8em; color: #ccc; }
+
+        .round-result-text {
+            text-align: center;
+            font-size: 1.2em;
+            margin: 1em 0;
+            min-height: 1.5em;
+        }
+
+        .round-result-text .draw { color: #fbbf24; }
+        .round-result-text .win { color: #4ade80; }
+
+        .scoreboard {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin: 1em 0;
+        }
+
+        .score-item {
+            flex: 1;
+            max-width: 150px;
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            text-align: center;
+        }
+
+        .score-item .name {
+            font-size: 0.8em;
+            color: #aaa;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .score-item .score { font-size: 2em; font-weight: 700; }
+        .score-item .score.leading { color: #ffd200; }
+
+        .pass-screen { text-align: center; padding: 3em 1em; }
+        .pass-screen .icon { font-size: 4em; margin-bottom: 0.3em; }
+
+        .pass-screen p {
+            font-size: 1.1em;
+            color: #aaa;
+            margin-bottom: 2em;
+        }
+
+        .pass-screen .name { color: #ffd200; font-weight: 700; }
+
+        .victory { text-align: center; padding: 2em 0; }
+
+        .victory .crown {
+            font-size: 5em;
+            margin-bottom: 0.2em;
+            animation: bounce 1s infinite;
+        }
+
+        .victory .winner-name {
+            font-size: 2em;
+            font-weight: 700;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.3em;
+        }
+
+        .victory .sub { color: #aaa; margin-bottom: 2em; }
+
+        .round-counter {
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 1em;
+        }
+
+        .history-toggle { text-align: center; margin-top: 1.5em; }
+
+        .history-toggle button {
+            background: none;
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #888;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.2s;
+        }
+
+        .history-toggle button:hover {
+            border-color: rgba(255,255,255,0.3);
+            color: #bbb;
+        }
+
+        .history-table {
+            display: none;
+            margin-top: 1em;
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85em;
+        }
+
+        .history-table.visible { display: table; }
+
+        .history-table th,
+        .history-table td {
+            padding: 6px 8px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .history-table th { color: #888; font-weight: 500; }
+        .history-table td { color: #ccc; }
+        .history-table .winner-cell { color: #4ade80; font-weight: 600; }
+        .history-table .draw-cell { color: #fbbf24; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @media (max-width: 400px) {
+            .choice-btn { width: 95px; height: 95px; }
+            .choice-btn .emoji { font-size: 2em; }
+            .choices { gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- Setup -->
+        <div id="setup-screen" class="screen active">
+            <h1>&#x270A; &#x270C;&#xFE0F; &#x270B;</h1>
+            <h2>Камень Ножницы Бумага</h2>
+            <p class="subtitle">Версия для троих игроков</p>
+
+            <div class="form-group">
+                <label>Игрок 1</label>
+                <input type="text" id="name1" placeholder="Имя" maxlength="15">
+            </div>
+            <div class="form-group">
+                <label>Игрок 2</label>
+                <input type="text" id="name2" placeholder="Имя" maxlength="15">
+            </div>
+            <div class="form-group">
+                <label>Игрок 3</label>
+                <input type="text" id="name3" placeholder="Имя" maxlength="15">
+            </div>
+            <div class="form-group">
+                <label>Играем до скольки побед?</label>
+                <input type="number" id="wins-target" value="3" min="1" max="99">
+            </div>
+
+            <button class="btn btn-primary" onclick="startGame()">Начать игру</button>
+        </div>
+
+        <!-- Pass device -->
+        <div id="pass-screen" class="screen">
+            <div class="pass-screen">
+                <div class="icon">&#x1F4F1;</div>
+                <p>Передайте устройство игроку<br><span class="name" id="pass-name"></span></p>
+                <button class="btn btn-primary" id="pass-btn">Я готов!</button>
+            </div>
+        </div>
+
+        <!-- Player turn -->
+        <div id="turn-screen" class="screen">
+            <div class="round-counter" id="round-counter"></div>
+            <div class="player-turn">
+                <div>Ходит:</div>
+                <div class="name" id="turn-name"></div>
+            </div>
+
+            <div class="choices">
+                <button class="choice-btn" data-choice="rock" onclick="selectChoice(this)">
+                    <span class="emoji">&#x270A;</span>
+                    <span class="label">Камень</span>
+                </button>
+                <button class="choice-btn" data-choice="scissors" onclick="selectChoice(this)">
+                    <span class="emoji">&#x270C;&#xFE0F;</span>
+                    <span class="label">Ножницы</span>
+                </button>
+                <button class="choice-btn" data-choice="paper" onclick="selectChoice(this)">
+                    <span class="emoji">&#x270B;</span>
+                    <span class="label">Бумага</span>
+                </button>
+            </div>
+
+            <button class="btn btn-primary" id="confirm-btn" onclick="confirmChoice()" disabled>Подтвердить</button>
+        </div>
+
+        <!-- Round result -->
+        <div id="result-screen" class="screen">
+            <div class="round-counter" id="result-round"></div>
+            <h2>Результат раунда</h2>
+
+            <div class="results-grid" id="results-grid"></div>
+            <div class="round-result-text" id="round-result-text"></div>
+
+            <h2 style="font-size:1.1em; margin-bottom: 0.5em;">Счёт</h2>
+            <div class="scoreboard" id="scoreboard"></div>
+
+            <button class="btn btn-primary" style="margin-top: 1.5em;" id="next-round-btn">Следующий раунд</button>
+
+            <div class="history-toggle">
+                <button onclick="toggleHistory()">История раундов</button>
+            </div>
+            <table class="history-table" id="history-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th id="hist-h1"></th>
+                        <th id="hist-h2"></th>
+                        <th id="hist-h3"></th>
+                        <th>Итог</th>
+                    </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+            </table>
+        </div>
+
+        <!-- Victory -->
+        <div id="victory-screen" class="screen">
+            <div class="victory">
+                <div class="crown">&#x1F451;</div>
+                <div class="winner-name" id="victory-name"></div>
+                <div class="sub" id="victory-subtitle"></div>
+
+                <h2 style="font-size:1.1em; margin-bottom: 0.5em;">Финальный счёт</h2>
+                <div class="scoreboard" id="final-scoreboard"></div>
+
+                <button class="btn btn-primary" style="margin-top: 2em;" onclick="resetGame()">Новая игра</button>
+
+                <div class="history-toggle" style="margin-top:1em;">
+                    <button onclick="toggleHistory('final-history')">История раундов</button>
+                </div>
+                <table class="history-table" id="final-history">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th id="fhist-h1"></th>
+                            <th id="fhist-h2"></th>
+                            <th id="fhist-h3"></th>
+                            <th>Итог</th>
+                        </tr>
+                    </thead>
+                    <tbody id="final-history-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+    const game = {
+        players: [],
+        scores: [0, 0, 0],
+        choices: [null, null, null],
+        currentPlayer: 0,
+        round: 1,
+        winsTarget: 3,
+        history: []
+    };
+
+    const CHOICES = {
+        rock:     { name: 'Камень',  emoji: '\u270A' },
+        scissors: { name: 'Ножницы', emoji: '\u270C\uFE0F' },
+        paper:    { name: 'Бумага',  emoji: '\u270B' }
+    };
+
+    const BEATS = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function startGame() {
+        const n1 = document.getElementById('name1').value.trim() || 'Игрок 1';
+        const n2 = document.getElementById('name2').value.trim() || 'Игрок 2';
+        const n3 = document.getElementById('name3').value.trim() || 'Игрок 3';
+        const target = parseInt(document.getElementById('wins-target').value) || 3;
+
+        game.players = [n1, n2, n3];
+        game.scores = [0, 0, 0];
+        game.round = 1;
+        game.winsTarget = Math.max(1, Math.min(99, target));
+        game.currentPlayer = 0;
+        game.choices = [null, null, null];
+        game.history = [];
+
+        ['hist-h1','hist-h2','hist-h3'].forEach((id, i) => {
+            document.getElementById(id).textContent = game.players[i];
+        });
+        ['fhist-h1','fhist-h2','fhist-h3'].forEach((id, i) => {
+            document.getElementById(id).textContent = game.players[i];
+        });
+
+        showPassScreen(0);
+    }
+
+    function showPassScreen(playerIndex) {
+        document.getElementById('pass-name').textContent = game.players[playerIndex];
+        const btn = document.getElementById('pass-btn');
+        btn.textContent = game.players[playerIndex] + ', я готов!';
+        btn.onclick = function() { showTurnScreen(playerIndex); };
+        showScreen('pass-screen');
+    }
+
+    function showTurnScreen(playerIndex) {
+        game.currentPlayer = playerIndex;
+        document.getElementById('round-counter').textContent =
+            'Раунд ' + game.round + ' \u00B7 До ' + game.winsTarget + ' побед';
+        document.getElementById('turn-name').textContent = game.players[playerIndex];
+        document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+        document.getElementById('confirm-btn').disabled = true;
+        showScreen('turn-screen');
+    }
+
+    function selectChoice(btn) {
+        document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        document.getElementById('confirm-btn').disabled = false;
+    }
+
+    function confirmChoice() {
+        const selected = document.querySelector('.choice-btn.selected');
+        if (!selected) return;
+        game.choices[game.currentPlayer] = selected.dataset.choice;
+        const nextPlayer = game.currentPlayer + 1;
+        if (nextPlayer < 3) {
+            showPassScreen(nextPlayer);
+        } else {
+            resolveRound();
+        }
+    }
+
+    function resolveRound() {
+        const [c0, c1, c2] = game.choices;
+        const uniqueChoices = new Set([c0, c1, c2]);
+        let winners = [];
+
+        if (uniqueChoices.size === 1 || uniqueChoices.size === 3) {
+            winners = [];
+        } else {
+            const choicesArr = [c0, c1, c2];
+            const counts = {};
+            choicesArr.forEach(c => { counts[c] = (counts[c] || 0) + 1; });
+            const types = Object.keys(counts);
+            const typeA = types[0];
+            const typeB = types[1];
+            const winningChoice = (BEATS[typeA] === typeB) ? typeA : typeB;
+            for (let i = 0; i < 3; i++) {
+                if (choicesArr[i] === winningChoice) winners.push(i);
+            }
+        }
+
+        winners.forEach(i => { game.scores[i]++; });
+        game.history.push({ choices: [c0, c1, c2], winners: winners.slice() });
+        showResultScreen(winners);
+    }
+
+    function showResultScreen(winners) {
+        document.getElementById('result-round').textContent = 'Раунд ' + game.round;
+        const grid = document.getElementById('results-grid');
+        grid.innerHTML = '';
+        const isDraw = winners.length === 0;
+
+        for (let i = 0; i < 3; i++) {
+            const choice = CHOICES[game.choices[i]];
+            const isWinner = winners.includes(i);
+            const card = document.createElement('div');
+            card.className = 'result-card';
+            if (!isDraw) card.classList.add(isWinner ? 'winner' : 'loser');
+            card.innerHTML =
+                '<div class="name">' + escapeHtml(game.players[i]) + '</div>' +
+                '<div class="emoji">' + choice.emoji + '</div>' +
+                '<div class="choice-name">' + choice.name + '</div>';
+            grid.appendChild(card);
+        }
+
+        const resultText = document.getElementById('round-result-text');
+        if (isDraw) {
+            resultText.innerHTML = '<span class="draw">Ничья!</span>';
+        } else if (winners.length === 1) {
+            resultText.innerHTML = '<span class="win">' +
+                escapeHtml(game.players[winners[0]]) + ' побеждает в раунде!</span>';
+        } else {
+            const names = winners.map(i => escapeHtml(game.players[i])).join(' и ');
+            resultText.innerHTML = '<span class="win">' + names + ' побеждают в раунде!</span>';
+        }
+
+        buildScoreboard('scoreboard');
+        updateHistoryTable('history-body');
+
+        const gameWinners = findGameWinners();
+        const nextBtn = document.getElementById('next-round-btn');
+
+        if (gameWinners.length > 0) {
+            nextBtn.textContent = 'Показать победителя';
+            nextBtn.onclick = function() { showVictoryScreen(gameWinners); };
+        } else {
+            nextBtn.textContent = 'Следующий раунд';
+            nextBtn.onclick = nextRound;
+        }
+
+        showScreen('result-screen');
+    }
+
+    function findGameWinners() {
+        const reached = [];
+        for (let i = 0; i < 3; i++) {
+            if (game.scores[i] >= game.winsTarget) reached.push(i);
+        }
+        if (reached.length === 0) return [];
+        const maxScore = Math.max(...reached.map(i => game.scores[i]));
+        return reached.filter(i => game.scores[i] === maxScore);
+    }
+
+    function buildScoreboard(containerId) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+        const maxScore = Math.max(...game.scores);
+        for (let i = 0; i < 3; i++) {
+            const item = document.createElement('div');
+            item.className = 'score-item';
+            const isLeading = game.scores[i] === maxScore && maxScore > 0;
+            item.innerHTML =
+                '<div class="name">' + escapeHtml(game.players[i]) + '</div>' +
+                '<div class="score' + (isLeading ? ' leading' : '') + '">' + game.scores[i] + '</div>';
+            container.appendChild(item);
+        }
+    }
+
+    function updateHistoryTable(tbodyId) {
+        const tbody = document.getElementById(tbodyId);
+        tbody.innerHTML = '';
+        for (let r = 0; r < game.history.length; r++) {
+            const entry = game.history[r];
+            const tr = document.createElement('tr');
+            const isDraw = entry.winners.length === 0;
+            const tdNum = document.createElement('td');
+            tdNum.textContent = r + 1;
+            tr.appendChild(tdNum);
+            for (let p = 0; p < 3; p++) {
+                const td = document.createElement('td');
+                td.textContent = CHOICES[entry.choices[p]].emoji;
+                if (!isDraw && entry.winners.includes(p)) td.className = 'winner-cell';
+                tr.appendChild(td);
+            }
+            const tdResult = document.createElement('td');
+            if (isDraw) {
+                tdResult.textContent = 'Ничья';
+                tdResult.className = 'draw-cell';
+            } else {
+                tdResult.textContent = entry.winners.map(i => game.players[i]).join(', ');
+                tdResult.className = 'winner-cell';
+            }
+            tr.appendChild(tdResult);
+            tbody.appendChild(tr);
+        }
+    }
+
+    function toggleHistory(tableId) {
+        document.getElementById(tableId || 'history-table').classList.toggle('visible');
+    }
+
+    function showVictoryScreen(winnerIndices) {
+        const names = winnerIndices.map(i => game.players[i]).join(' и ');
+        document.getElementById('victory-name').textContent =
+            names + (winnerIndices.length > 1 ? ' — победители!' : ' — победитель!');
+        document.getElementById('victory-subtitle').textContent =
+            'Игра до ' + game.winsTarget + ' побед \u00B7 ' + game.round + ' раундов сыграно';
+        buildScoreboard('final-scoreboard');
+        updateHistoryTable('final-history-body');
+        showScreen('victory-screen');
+    }
+
+    function nextRound() {
+        game.round++;
+        game.choices = [null, null, null];
+        document.getElementById('history-table').classList.remove('visible');
+        showPassScreen(0);
+    }
+
+    function resetGame() {
+        document.getElementById('history-table').classList.remove('visible');
+        document.getElementById('final-history').classList.remove('visible');
+        showScreen('setup-screen');
+    }
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js');
+    }
+    </script>
+</body>
+</html>
